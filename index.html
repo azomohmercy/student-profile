@@ -187,6 +187,12 @@
             align-items: center;
             position: relative;
             border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .student-card:active {
+            transform: scale(0.98);
         }
 
         .student-card img, .student-card .avatar-fallback {
@@ -201,6 +207,7 @@
             color: white;
             font-weight: bold;
             font-size: 1.2rem;
+            flex-shrink: 0;
         }
 
         .student-info {
@@ -222,6 +229,7 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
+            z-index: 10;
         }
 
         .btn-icon {
@@ -230,6 +238,7 @@
             cursor: pointer;
             font-size: 1.1rem;
             color: var(--text-light);
+            padding: 4px;
         }
 
         .btn-icon.delete { color: var(--danger-color); }
@@ -320,6 +329,59 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        /* Details Profile Display Styling */
+        .detail-hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .detail-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: bold;
+            font-size: 2rem;
+            border: 3px solid var(--secondary-color);
+            background-size: cover;
+            background-position: center;
+        }
+
+        .detail-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        .detail-row span.label {
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .detail-row span.val {
+            font-weight: 600;
+            text-align: right;
         }
 
         /* Dialog Modal (Confirm Delete) */
@@ -399,6 +461,7 @@
 <body>
 
     <div id="app-container">
+        <!-- Header Section -->
         <header>
             <h1>DELSU Student Portal</h1>
             <div class="header-actions">
@@ -407,11 +470,14 @@
             </div>
         </header>
 
+        <!-- Main Workspace View Management -->
         <main>
+            <!-- READ VIEW: List Profiles -->
             <div id="view-students" class="view">
                 <div id="studentListContainer" class="student-list"></div>
             </div>
 
+            <!-- CREATE VIEW: Register Profile -->
             <div id="view-add" class="view active">
                 <form id="addStudentForm" novalidate>
                     <div class="photo-upload-container">
@@ -490,6 +556,31 @@
             </div>
         </main>
 
+        <!-- DETAIL SHEET LOOKUP MODAL -->
+        <div class="modal-overlay" id="detailsModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Student Profile Details</h2>
+                    <button class="btn-icon" id="closeDetailsModal" style="font-size: 1.5rem;">&times;</button>
+                </div>
+                <div class="detail-hero">
+                    <div class="detail-avatar" id="detailAvatar"></div>
+                    <h2 id="detailName" style="font-size: 1.3rem;"></h2>
+                    <p id="detailMatric" style="color: var(--text-light); font-weight: 500;"></p>
+                </div>
+                <div class="detail-grid">
+                    <div class="detail-row"><span class="label">Faculty</span><span class="val" id="detailFaculty"></span></div>
+                    <div class="detail-row"><span class="label">Department</span><span class="val" id="detailDept"></span></div>
+                    <div class="detail-row"><span class="label">Level</span><span class="val" id="detailLevel"></span></div>
+                    <div class="detail-row"><span class="label">Gender</span><span class="val" id="detailGender"></span></div>
+                    <div class="detail-row"><span class="label">Date of Birth</span><span class="val" id="detailDob"></span></div>
+                    <div class="detail-row"><span class="label">Email Address</span><span class="val" id="detailEmail"></span></div>
+                    <div class="detail-row"><span class="label">Phone Number</span><span class="val" id="detailPhone"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- UPDATE MODAL VIEW -->
         <div class="modal-overlay" id="editModal">
             <div class="modal-content">
                 <div class="modal-header">
@@ -543,6 +634,7 @@
             </div>
         </div>
 
+        <!-- DELETE CONFIRMATION DIALOG -->
         <div class="dialog-overlay" id="deleteDialog">
             <div class="dialog-box">
                 <h3>Delete Student Profile?</h3>
@@ -554,20 +646,23 @@
             </div>
         </div>
 
+        <!-- Dynamic Feedback Output Components -->
         <div id="toast-container"></div>
 
+        <!-- Navigation Bar Setup -->
         <nav class="bottom-nav">
-            <button class="nav-item active" data-target="view-add">
+            <button class="nav-item active" data-target="view-add" id="navBtnAdd">
                 <span class="icon">➕</span>
                 <span>Add New</span>
             </button>
-            <button class="nav-item" data-target="view-students">
+            <button class="nav-item" data-target="view-students" id="navBtnStudents">
                 <span class="icon">👥</span>
                 <span>Students</span>
             </button>
         </nav>
     </div>
 
+    <!-- MAIN CORE LOGIC ARCHITECTURE -->
     <script>
         // ==========================================
         // STORAGE ARCHITECTURE LAYER
@@ -630,6 +725,7 @@
 
             cacheDOM() {
                 this.navItems = document.querySelectorAll('.nav-item');
+                this.navBtnStudents = document.getElementById('navBtnStudents');
                 this.views = document.querySelectorAll('.view');
                 this.themeToggle = document.getElementById('themeToggle');
                 this.toastContainer = document.getElementById('toast-container');
@@ -648,6 +744,8 @@
                 // Modals & Popups
                 this.editModal = document.getElementById('editModal');
                 this.closeEditModal = document.getElementById('closeEditModal');
+                this.detailsModal = document.getElementById('detailsModal');
+                this.closeDetailsModal = document.getElementById('closeDetailsModal');
                 this.deleteDialog = document.getElementById('deleteDialog');
                 this.confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
                 this.cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
@@ -677,6 +775,7 @@
                 this.editPhotoInput.addEventListener('change', (e) => this.handlePhotoUpload(e, this.editPhotoPreview));
                 this.editForm.addEventListener('submit', (e) => this.handleFormSubmit(e, 'update'));
                 this.closeEditModal.addEventListener('click', () => this.editModal.classList.remove('active'));
+                this.closeDetailsModal.addEventListener('click', () => this.detailsModal.classList.remove('active'));
 
                 // Delete Dialog actions
                 this.cancelDeleteBtn.addEventListener('click', () => this.deleteDialog.classList.remove('active'));
@@ -770,6 +869,9 @@
                     this.addPhotoPreview.removeAttribute('style');
                     this.addPhotoPreview.innerText = "👤";
                     this.currentPhotoBase64 = "";
+                    
+                    // Redirect view to list layout instantly
+                    this.switchView('view-students', this.navBtnStudents);
                 } else {
                     studentData.id = document.getElementById('editId').value;
                     CRUD.update(studentData);
@@ -797,6 +899,13 @@
                     const card = document.createElement('div');
                     card.className = 'student-card';
                     card.setAttribute('data-id', student.id);
+                    
+                    // Detail card click listener (ignoring button clicks)
+                    card.addEventListener('click', (e) => {
+                        if (!e.target.closest('.student-actions')) {
+                            this.openDetails(student.id);
+                        }
+                    });
 
                     const photoHTML = student.photo 
                         ? `<img src="${student.photo}" alt="Profile">`
@@ -811,12 +920,43 @@
                             <p>Level ${student.level} • ${student.gender}</p>
                         </div>
                         <div class="student-actions">
-                            <button class="btn-icon edit" onclick="UI.openEdit('${student.id}')">✏️</button>
-                            <button class="btn-icon delete" onclick="UI.triggerDelete('${student.id}')">🗑️</button>
+                            <button class="btn-icon edit" aria-label="Edit Profile">✏️</button>
+                            <button class="btn-icon delete" aria-label="Delete Profile">🗑️</button>
                         </div>
                     `;
+
+                    // Bind action buttons within the card context
+                    card.querySelector('.edit').addEventListener('click', () => this.openEdit(student.id));
+                    card.querySelector('.delete').addEventListener('click', () => this.triggerDelete(student.id));
+
                     this.studentListContainer.appendChild(card);
                 });
+            },
+
+            openDetails(id) {
+                const student = CRUD.read().find(s => s.id === id);
+                if(!student) return;
+
+                const avatar = document.getElementById('detailAvatar');
+                if(student.photo) {
+                    avatar.style.backgroundImage = `url(${student.photo})`;
+                    avatar.innerText = "";
+                } else {
+                    avatar.removeAttribute('style');
+                    avatar.innerText = this.getInitials(student.name);
+                }
+
+                document.getElementById('detailName').innerText = student.name;
+                document.getElementById('detailMatric').innerText = student.matric;
+                document.getElementById('detailFaculty').innerText = student.faculty;
+                document.getElementById('detailDept').innerText = student.dept;
+                document.getElementById('detailLevel').innerText = `Level ${student.level}`;
+                document.getElementById('detailGender').innerText = student.gender;
+                document.getElementById('detailDob').innerText = student.dob;
+                document.getElementById('detailEmail').innerText = student.email;
+                document.getElementById('detailPhone').innerText = student.phone;
+
+                this.detailsModal.classList.add('active');
             },
 
             openEdit(id) {
@@ -869,7 +1009,6 @@
         // PROGRESSIVE WEB APP SELF-BOOTSTRAP LOGIC
         // ==========================================
         (function runtimePWAEngine() {
-            // 1. Dynamic Web App Manifest Generation
             const manifestObj = {
                 "name": "DELSU Student Portal",
                 "short_name": "DELSU Portal",
@@ -900,7 +1039,6 @@
             manifestLink.href = manifestURL;
             document.head.appendChild(manifestLink);
 
-            // 2. Service Worker File Compilation & Injected Deployment
             const swCode = `
                 const CACHE_NAME = 'delsu-portal-v1';
                 const ASSETS = [
@@ -931,7 +1069,6 @@
                 });
 
                 self.addEventListener('fetch', (e) => {
-                    // Route to dynamic object runtime generation if requests drop out of scope
                     if(e.request.url.includes('blob:')) return;
                     
                     e.respondWith(
@@ -943,9 +1080,7 @@
                                     caches.open(CACHE_NAME).then((cache) => cache.put(e.request, cacheCopy));
                                 }
                                 return networkResponse;
-                            }).catch(() => {
-                                // Handled local application standard execution fallback
-                            });
+                            }).catch(() => {});
                         })
                     );
                 });
@@ -962,7 +1097,6 @@
                 });
             }
 
-            // 3. Capture Custom Add To Home Screen Deployment Installation
             let deferredPrompt;
             const installBtn = document.getElementById('installBtn');
 
@@ -985,7 +1119,6 @@
 
             window.addEventListener('appinstalled', () => {
                 installBtn.style.display = 'none';
-                console.log('App successfully initialized onto local Home Screen Workspace');
             });
         })();
     </script>
