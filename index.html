@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#006400">
+    <title>DELSU Student Portal</title>
+    <style>
+        :root {
+            --primary-color: #006400;
+            --secondary-color: #FFD700;
+            --bg-color: #ffffff;
+            --surface-color: #f4f6f4;
+            --text-color: #333333;
+            --text-light: #666666;
+            --border-color: #e0e0e0;
+            --danger-color: #d32f2f;
+            --toast-bg: #323232;
+            --toast-text: #ffffff;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --text-color: #ffffff;
+            --text-light: #aaaaaa;
+            --border-color: #333333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f0;
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            padding-bottom: 70px;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .theme-toggle, .pwa-install-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .pwa-install-btn {
+            background: var(--secondary-color);
+            color: var(--primary-color);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: none;
+        }
+
+        /* Main Content View Management */
+        main {
+            padding: 16px;
+            flex: 1;
+        }
+
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        /* Form Layout */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: var(--surface-color);
+            color: var(--text-color);
+            font-size: 1rem;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: 2px solid var(--primary-color);
+        }
+
+        .photo-upload-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .photo-preview {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background-color: var(--surface-color);
+            border: 2px dashed var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            font-size: 1.5rem;
+            color: var(--text-light);
+            background-size: cover;
+            background-position: center;
+        }
+
+        button.btn-submit {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Student Card List Structure */
+        .student-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .student-card {
+            background-color: var(--surface-color);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            position: relative;
+            border: 1px solid var(--border-color);
+        }
+
+        .student-card img, .student-card .avatar-fallback {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .student-info {
+            flex: 1;
+        }
+
+        .student-info h3 {
+            font-size: 1rem;
+            margin-bottom: 2px;
+        }
+
+        .student-info p {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-bottom: 1px;
+        }
+
+        .student-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .btn-icon {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            color: var(--text-light);
+        }
+
+        .btn-icon.delete { color: var(--danger-color); }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-light);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 8px;
+        }
+
+        /* Bottom Navigation Bar */
+        nav.bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background-color: var(--bg-color);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            z-index: 100;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            color: var(--text-light);
+            cursor: pointer;
+            font-size: 0.8rem;
+            gap: 4px;
+        }
+
+        .nav-item.active {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .nav-item span.icon {
+            font-size: 1.3rem;
+        }
+
+        /* Modals & Slide-up Animation */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 200;
+            display: none;
+            justify-content: flex-end;
+            flex-direction: column;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: var(--bg-color);
+            border-top-left-radius: 16px;
+            border-top-right-radius: 16px;
+            padding: 20px;
+            max-height: 85%;
+            overflow-y: auto;
+            transform: translateY(100%);
+            transition: transform 0.3s ease-out;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        /* Dialog Modal (Confirm Delete) */
+        .dialog-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 300;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .dialog-overlay.active { display: flex; }
+
+        .dialog-box {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 20px;
+            width: 100%;
+            max-width: 320px;
+            text-align: center;
+        }
+
+        .dialog-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-dialog {
+            flex: 1;
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-dialog.confirm { background-color: var(--danger-color); color: white; }
+        .btn-dialog.cancel { background-color: var(--surface-color); color: var(--text-color); }
+
+        /* Toast Container */
+        #toast-container {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 400;
+            width: 80%;
+        }
+
+        .toast {
+            background-color: var(--toast-bg);
+            color: var(--toast-text);
+            padding: 10px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            text-align: center;
+            margin-top: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            animation: fadeInOut 2.5s linear forwards;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(10px); }
+            15% { opacity: 1; transform: translateY(0); }
+            85% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <header>
+            <h1>DELSU Student Portal</h1>
+            <div class="header-actions">
+                <button class="pwa-install-btn" id="installBtn">Install</button>
+                <button class="theme-toggle" id="themeToggle" aria-label="Toggle Theme">🌓</button>
+            </div>
+        </header>
+
+        <main>
+            <div id="view-students" class="view">
+                <div id="studentListContainer" class="student-list"></div>
+            </div>
+
+            <div id="view-add" class="view active">
+                <form id="addStudentForm" novalidate>
+                    <div class="photo-upload-container">
+                        <div class="photo-preview" id="addPhotoPreview">👤</div>
+                        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                            <label for="addPhoto">Profile Photo</label>
+                            <input type="file" id="addPhoto" accept="image/*">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="addName">Full Name</label>
+                        <input type="text" id="addName" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="addMatric">Matric Number</label>
+                        <input type="text" id="addMatric" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="addFaculty">Faculty</label>
+                        <select id="addFaculty" required>
+                            <option value="">Select Faculty</option>
+                            <option value="Science">Science</option>
+                            <option value="Arts">Arts</option>
+                            <option value="Social Sciences">Social Sciences</option>
+                            <option value="Education">Education</option>
+                            <option value="Engineering">Engineering</option>
+                            <option value="Clinical Sciences">Clinical Sciences</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="addDept">Department</label>
+                        <input type="text" id="addDept" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="addLevel">Level</label>
+                        <select id="addLevel" required>
+                            <option value="">Select Level</option>
+                            <option value="100">100</option>
+                            <option value="200">200</option>
+                            <option value="300">300</option>
+                            <option value="400">400</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="addGender">Gender</label>
+                        <select id="addGender" required>
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="addDob">Date of Birth</label>
+                        <input type="date" id="addDob" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="addEmail">Email Address</label>
+                        <input type="email" id="addEmail" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="addPhone">Phone Number</label>
+                        <input type="tel" id="addPhone" required>
+                    </div>
+
+                    <button type="submit" class="btn-submit">Register Student</button>
+                </form>
+            </div>
+        </main>
+
+        <div class="modal-overlay" id="editModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Edit Profile</h2>
+                    <button class="btn-icon" id="closeEditModal" style="font-size: 1.5rem;">&times;</button>
+                </div>
+                <form id="editStudentForm" novalidate>
+                    <input type="hidden" id="editId">
+                    <div class="photo-upload-container">
+                        <div class="photo-preview" id="editPhotoPreview">👤</div>
+                        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                            <label for="editPhoto">Change Photo</label>
+                            <input type="file" id="editPhoto" accept="image/*">
+                        </div>
+                    </div>
+                    <div class="form-group"><label for="editName">Full Name</label><input type="text" id="editName" required></div>
+                    <div class="form-group"><label for="editMatric">Matric Number</label><input type="text" id="editMatric" required></div>
+                    <div class="form-group">
+                        <label for="editFaculty">Faculty</label>
+                        <select id="editFaculty" required>
+                            <option value="Science">Science</option>
+                            <option value="Arts">Arts</option>
+                            <option value="Social Sciences">Social Sciences</option>
+                            <option value="Education">Education</option>
+                            <option value="Engineering">Engineering</option>
+                            <option value="Clinical Sciences">Clinical Sciences</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label for="editDept">Department</label><input type="text" id="editDept" required></div>
+                    <div class="form-group">
+                        <label for="editLevel">Level</label>
+                        <select id="editLevel" required>
+                            <option value="100">100</option>
+                            <option value="200">200</option>
+                            <option value="300">300</option>
+                            <option value="400">400</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editGender">Gender</label>
+                        <select id="editGender" required>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label for="editDob">Date of Birth</label><input type="date" id="editDob" required></div>
+                    <div class="form-group"><label for="editEmail">Email Address</label><input type="email" id="editEmail" required></div>
+                    <div class="form-group"><label for="editPhone">Phone Number</label><input type="tel" id="editPhone" required></div>
+                    <button type="submit" class="btn-submit">Update Profile</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="dialog-overlay" id="deleteDialog">
+            <div class="dialog-box">
+                <h3>Delete Student Profile?</h3>
+                <p style="margin-top: 8px; font-size: 0.9rem; color: var(--text-light);">This operation cannot be undone.</p>
+                <div class="dialog-buttons">
+                    <button class="btn-dialog cancel" id="cancelDeleteBtn">Cancel</button>
+                    <button class="btn-dialog confirm" id="confirmDeleteBtn">Delete</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast-container"></div>
+
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-target="view-add">
+                <span class="icon">➕</span>
+                <span>Add New</span>
+            </button>
+            <button class="nav-item" data-target="view-students">
+                <span class="icon">👥</span>
+                <span>Students</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        // ==========================================
+        // STORAGE ARCHITECTURE LAYER
+        // ==========================================
+        const Storage = {
+            NAMESPACE: 'delsu_students',
+            THEME_SPACE: 'delsu_theme',
+            getStudents() {
+                return JSON.parse(localStorage.getItem(this.NAMESPACE)) || [];
+            },
+            saveStudents(students) {
+                localStorage.setItem(this.NAMESPACE, JSON.stringify(students));
+            },
+            getTheme() {
+                return localStorage.getItem(this.THEME_SPACE) || 'light';
+            },
+            saveTheme(theme) {
+                localStorage.setItem(this.THEME_SPACE, theme);
+            }
+        };
+
+        // ==========================================
+        // CRUD BUSINESS LOGIC LAYER
+        // ==========================================
+        const CRUD = {
+            create(student) {
+                const students = Storage.getStudents();
+                student.id = 'std_' + Date.now();
+                students.push(student);
+                Storage.saveStudents(students);
+                return true;
+            },
+            read() {
+                return Storage.getStudents();
+            },
+            update(updatedStudent) {
+                let students = Storage.getStudents();
+                students = students.map(s => s.id === updatedStudent.id ? updatedStudent : s);
+                Storage.saveStudents(students);
+                return true;
+            },
+            delete(id) {
+                let students = Storage.getStudents();
+                students = students.filter(s => s.id !== id);
+                Storage.saveStudents(students);
+                return true;
+            }
+        };
+
+        // ==========================================
+        // UI MANIPULATION & INTERACTION LAYER
+        // ==========================================
+        const UI = {
+            init() {
+                this.cacheDOM();
+                this.bindEvents();
+                this.renderTheme();
+                this.renderStudents();
+            },
+
+            cacheDOM() {
+                this.navItems = document.querySelectorAll('.nav-item');
+                this.views = document.querySelectorAll('.view');
+                this.themeToggle = document.getElementById('themeToggle');
+                this.toastContainer = document.getElementById('toast-container');
+                
+                // Form systems
+                this.addForm = document.getElementById('addStudentForm');
+                this.editForm = document.getElementById('editStudentForm');
+                this.addPhotoInput = document.getElementById('addPhoto');
+                this.addPhotoPreview = document.getElementById('addPhotoPreview');
+                this.editPhotoInput = document.getElementById('editPhoto');
+                this.editPhotoPreview = document.getElementById('editPhotoPreview');
+                
+                // Dynamic Containers
+                this.studentListContainer = document.getElementById('studentListContainer');
+                
+                // Modals & Popups
+                this.editModal = document.getElementById('editModal');
+                this.closeEditModal = document.getElementById('closeEditModal');
+                this.deleteDialog = document.getElementById('deleteDialog');
+                this.confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+                this.cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+                
+                // Tracked variables
+                this.currentPhotoBase64 = "";
+                this.activeDeleteId = null;
+            },
+
+            bindEvents() {
+                // View Routing System
+                this.navItems.forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        const targetView = e.currentTarget.getAttribute('data-target');
+                        this.switchView(targetView, e.currentTarget);
+                    });
+                });
+
+                // Theme Controls
+                this.themeToggle.addEventListener('click', () => this.toggleTheme());
+
+                // Create Form Operations
+                this.addPhotoInput.addEventListener('change', (e) => this.handlePhotoUpload(e, this.addPhotoPreview));
+                this.addForm.addEventListener('submit', (e) => this.handleFormSubmit(e, 'create'));
+
+                // Update Form Operations
+                this.editPhotoInput.addEventListener('change', (e) => this.handlePhotoUpload(e, this.editPhotoPreview));
+                this.editForm.addEventListener('submit', (e) => this.handleFormSubmit(e, 'update'));
+                this.closeEditModal.addEventListener('click', () => this.editModal.classList.remove('active'));
+
+                // Delete Dialog actions
+                this.cancelDeleteBtn.addEventListener('click', () => this.deleteDialog.classList.remove('active'));
+                this.confirmDeleteBtn.addEventListener('click', () => this.executeDelete());
+            },
+
+            showToast(message) {
+                const toast = document.createElement('div');
+                toast.className = 'toast';
+                toast.innerText = message;
+                this.toastContainer.appendChild(toast);
+                setTimeout(() => toast.remove(), 2500);
+            },
+
+            switchView(viewId, activeNavItem) {
+                this.views.forEach(v => v.classList.remove('active'));
+                this.navItems.forEach(n => n.classList.remove('active'));
+                
+                document.getElementById(viewId).classList.add('active');
+                activeNavItem.classList.add('active');
+
+                if(viewId === 'view-students') {
+                    this.renderStudents();
+                }
+            },
+
+            renderTheme() {
+                const currentTheme = Storage.getTheme();
+                document.documentElement.setAttribute('data-theme', currentTheme);
+            },
+
+            toggleTheme() {
+                const nextTheme = Storage.getTheme() === 'light' ? 'dark' : 'light';
+                Storage.saveTheme(nextTheme);
+                this.renderTheme();
+            },
+
+            handlePhotoUpload(event, previewElement) {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        this.currentPhotoBase64 = e.target.result;
+                        previewElement.style.backgroundImage = `url(${this.currentPhotoBase64})`;
+                        previewElement.innerText = "";
+                    };
+                    reader.readAsDataURL(file);
+                }
+            },
+
+            validateData(data) {
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if(!data.name.trim() || !data.matric.trim() || !data.dept.trim() || !data.faculty || !data.level || !data.gender || !data.dob || !data.phone.trim()) {
+                    this.showToast("⚠️ All text fields are required");
+                    return false;
+                }
+                if(!emailRegex.test(data.email)) {
+                    this.showToast("⚠️ Enter a valid email address");
+                    return false;
+                }
+                return true;
+            },
+
+            getInitials(name) {
+                return name.split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase() || 'ST';
+            },
+
+            handleFormSubmit(e, operation) {
+                e.preventDefault();
+                const prefix = operation === 'create' ? 'add' : 'edit';
+                
+                const studentData = {
+                    name: document.getElementById(`${prefix}Name`).value,
+                    matric: document.getElementById(`${prefix}Matric`).value,
+                    faculty: document.getElementById(`${prefix}Faculty`).value,
+                    dept: document.getElementById(`${prefix}Dept`).value,
+                    level: document.getElementById(`${prefix}Level`).value,
+                    gender: document.getElementById(`${prefix}Gender`).value,
+                    dob: document.getElementById(`${prefix}Dob`).value,
+                    email: document.getElementById(`${prefix}Email`).value,
+                    phone: document.getElementById(`${prefix}Phone`).value,
+                    photo: this.currentPhotoBase64
+                };
+
+                if(!this.validateData(studentData)) return;
+
+                if (operation === 'create') {
+                    CRUD.create(studentData);
+                    this.showToast("Student added successfully ✓");
+                    this.addForm.reset();
+                    this.addPhotoPreview.removeAttribute('style');
+                    this.addPhotoPreview.innerText = "👤";
+                    this.currentPhotoBase64 = "";
+                } else {
+                    studentData.id = document.getElementById('editId').value;
+                    CRUD.update(studentData);
+                    this.showToast("Profile updated successfully ✓");
+                    this.editModal.classList.remove('active');
+                    this.renderStudents();
+                }
+            },
+
+            renderStudents() {
+                const students = CRUD.read();
+                this.studentListContainer.innerHTML = "";
+
+                if(students.length === 0) {
+                    this.studentListContainer.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📂</div>
+                            <p>No student profiles registered yet.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                students.forEach(student => {
+                    const card = document.createElement('div');
+                    card.className = 'student-card';
+                    card.setAttribute('data-id', student.id);
+
+                    const photoHTML = student.photo 
+                        ? `<img src="${student.photo}" alt="Profile">`
+                        : `<div class="avatar-fallback">${this.getInitials(student.name)}</div>`;
+
+                    card.innerHTML = `
+                        ${photoHTML}
+                        <div class="student-info">
+                            <h3>${student.name}</h3>
+                            <p><strong>Matric:</strong> ${student.matric}</p>
+                            <p>${student.faculty} • ${student.dept}</p>
+                            <p>Level ${student.level} • ${student.gender}</p>
+                        </div>
+                        <div class="student-actions">
+                            <button class="btn-icon edit" onclick="UI.openEdit('${student.id}')">✏️</button>
+                            <button class="btn-icon delete" onclick="UI.triggerDelete('${student.id}')">🗑️</button>
+                        </div>
+                    `;
+                    this.studentListContainer.appendChild(card);
+                });
+            },
+
+            openEdit(id) {
+                const student = CRUD.read().find(s => s.id === id);
+                if(!student) return;
+
+                document.getElementById('editId').value = student.id;
+                document.getElementById('editName').value = student.name;
+                document.getElementById('editMatric').value = student.matric;
+                document.getElementById('editFaculty').value = student.faculty;
+                document.getElementById('editDept').value = student.dept;
+                document.getElementById('editLevel').value = student.level;
+                document.getElementById('editGender').value = student.gender;
+                document.getElementById('editDob').value = student.dob;
+                document.getElementById('editEmail').value = student.email;
+                document.getElementById('editPhone').value = student.phone;
+                
+                this.currentPhotoBase64 = student.photo || "";
+                if(student.photo) {
+                    this.editPhotoPreview.style.backgroundImage = `url(${student.photo})`;
+                    this.editPhotoPreview.innerText = "";
+                } else {
+                    this.editPhotoPreview.removeAttribute('style');
+                    this.editPhotoPreview.innerText = "👤";
+                }
+
+                this.editModal.classList.add('active');
+            },
+
+            triggerDelete(id) {
+                this.activeDeleteId = id;
+                this.deleteDialog.classList.add('active');
+            },
+
+            executeDelete() {
+                if(this.activeDeleteId) {
+                    CRUD.delete(this.activeDeleteId);
+                    this.showToast("Student profile removed.");
+                    this.deleteDialog.classList.remove('active');
+                    this.renderStudents();
+                    this.activeDeleteId = null;
+                }
+            }
+        };
+
+        // Initialize App UI Lifecycle
+        document.addEventListener('DOMContentLoaded', () => UI.init());
+
+        // ==========================================
+        // PROGRESSIVE WEB APP SELF-BOOTSTRAP LOGIC
+        // ==========================================
+        (function runtimePWAEngine() {
+            // 1. Dynamic Web App Manifest Generation
+            const manifestObj = {
+                "name": "DELSU Student Portal",
+                "short_name": "DELSU Portal",
+                "start_url": ".",
+                "display": "standalone",
+                "background_color": "#006400",
+                "theme_color": "#FFD700",
+                "icons": [
+                    {
+                        "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 192 192'><rect width='192' height='192' fill='%23006400'/><text x='50%25' y='55%25' font-size='80' fill='%23FFD700' font-family='sans-serif' font-weight='bold' text-anchor='middle'>D</text></svg>",
+                        "sizes": "192x192",
+                        "type": "image/svg+xml"
+                    },
+                    {
+                        "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 512 512'><rect width='512' height='512' fill='%23006400'/><text x='50%25' y='55%25' font-size='220' fill='%23FFD700' font-family='sans-serif' font-weight='bold' text-anchor='middle'>DELSU</text></svg>",
+                        "sizes": "512x512",
+                        "type": "image/svg+xml"
+                    }
+                ]
+            };
+            
+            const manifestString = JSON.stringify(manifestObj);
+            const manifestBlob = new Blob([manifestString], {type: 'application/json'});
+            const manifestURL = URL.createObjectURL(manifestBlob);
+            
+            const manifestLink = document.createElement('link');
+            manifestLink.rel = 'manifest';
+            manifestLink.href = manifestURL;
+            document.head.appendChild(manifestLink);
+
+            // 2. Service Worker File Compilation & Injected Deployment
+            const swCode = `
+                const CACHE_NAME = 'delsu-portal-v1';
+                const ASSETS = [
+                    './',
+                    './index.html'
+                ];
+
+                self.addEventListener('install', (e) => {
+                    e.waitUntil(
+                        caches.open(CACHE_NAME).then((cache) => {
+                            return cache.addAll(ASSETS);
+                        }).then(() => self.skipWaiting())
+                    );
+                });
+
+                self.addEventListener('activate', (e) => {
+                    e.waitUntil(
+                        caches.keys().then((keys) => {
+                            return Promise.all(
+                                keys.map((key) => {
+                                    if (key !== CACHE_NAME) {
+                                        return caches.delete(key);
+                                    }
+                                })
+                            );
+                        }).then(() => self.clients.claim())
+                    );
+                });
+
+                self.addEventListener('fetch', (e) => {
+                    // Route to dynamic object runtime generation if requests drop out of scope
+                    if(e.request.url.includes('blob:')) return;
+                    
+                    e.respondWith(
+                        caches.match(e.request).then((cachedResponse) => {
+                            if (cachedResponse) return cachedResponse;
+                            return fetch(e.request).then((networkResponse) => {
+                                if(networkResponse.status === 200) {
+                                    const cacheCopy = networkResponse.clone();
+                                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, cacheCopy));
+                                }
+                                return networkResponse;
+                            }).catch(() => {
+                                // Handled local application standard execution fallback
+                            });
+                        })
+                    );
+                });
+            `;
+
+            const swBlob = new Blob([swCode], {type: 'application/javascript'});
+            const swURL = URL.createObjectURL(swBlob);
+
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register(swURL, { scope: './' })
+                    .then(() => console.log('Dynamic SW Deployment Successful'))
+                    .catch(err => console.error('SW Setup Failure:', err));
+                });
+            }
+
+            // 3. Capture Custom Add To Home Screen Deployment Installation
+            let deferredPrompt;
+            const installBtn = document.getElementById('installBtn');
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                installBtn.style.display = 'block';
+            });
+
+            installBtn.addEventListener('click', async () => {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    const { outcome } = await deferredPrompt.userChoice;
+                    if (outcome === 'accepted') {
+                        installBtn.style.display = 'none';
+                    }
+                    deferredPrompt = null;
+                }
+            });
+
+            window.addEventListener('appinstalled', () => {
+                installBtn.style.display = 'none';
+                console.log('App successfully initialized onto local Home Screen Workspace');
+            });
+        })();
+    </script>
+</body>
+</html>
